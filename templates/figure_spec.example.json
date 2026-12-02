@@ -1,0 +1,53 @@
+{
+  "_comment": "figure_spec 中间表示（IR）最小示例——示意用途，非任何正式案例的内容。每个实体/连接/步骤的 source.quote 必须逐字取自当次案例材料；无依据元素用 {\"origin\": \"inferred\"} 标记。",
+  "figure_type": "apparatus | process_flow | material_flow | technical_route",
+  "title": "图题（取自任务或材料）",
+  "entities": [
+    {
+      "id": "E1",
+      "label": "进料罐",
+      "kind": "material",
+      "note": "可选：材料给定的参数，如 50 L",
+      "stage": 0,
+      "lane": 0,
+      "source": {"file": "methods.txt", "locator": "第2段", "quote": "材料中的逐字片段"}
+    },
+    {
+      "id": "E2",
+      "label": "管式反应器",
+      "kind": "equipment",
+      "note": "350 ℃, 5 MPa",
+      "stage": 1,
+      "source": {"file": "methods.txt", "locator": "第2段", "quote": "材料中的逐字片段"}
+    },
+    {
+      "id": "E3",
+      "label": "材料无依据但图面必需的元素示例",
+      "kind": "equipment",
+      "stage": 2,
+      "source": {"origin": "inferred"}
+    }
+  ],
+  "connections": [
+    {
+      "id": "C1",
+      "from": "E1",
+      "to": "E2",
+      "flow": "liquid",
+      "label": "可选：物料名",
+      "source": {"file": "methods.txt", "locator": "第2段", "quote": "材料中的逐字片段"}
+    }
+  ],
+  "steps": [
+    {
+      "no": 1,
+      "entity": "E2",
+      "text": "与正文第1步对应的操作",
+      "source": {"file": "methods.txt", "locator": "第3段", "quote": "材料中的逐字片段"}
+    }
+  ],
+  "phases": [
+    {"stage": 0, "name": "阶段一（技术路线图用）"}
+  ],
+  "uncertainties": ["材料未说明X接口位置，图中未画出"]
+}
