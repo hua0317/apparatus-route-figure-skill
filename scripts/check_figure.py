@@ -201,6 +201,15 @@ def check(spec, svg_path, meta, parsed_dir):
                 warnings.append("%s '%s': source quote is very short (%d chars); "
                                 "verbatim match is weak evidence - prefer a longer excerpt"
                                 % (kind, label, len(quote)))
+            # 标注数值与来源一致：note 中的每个数值必须出现在来源引文中
+            if kind == "entity" and it.get("note"):
+                compact_q = re.sub(r"\s+", "", pdf_tolerant(quote))
+                for num in re.findall(r"\d+(?:\.\d+)?", str(it["note"])):
+                    if num not in compact_q:
+                        errors.append("entity '%s': note value '%s' not found in its "
+                                      "source quote (annotated numbers must match the "
+                                      "source; move unsourced numbers out of note or "
+                                      "mark the element inferred)" % (label, num))
             blob = find_source_text(src.get("file"))
             if blob is None:
                 warnings.append("source file '%s' for %s '%s' not found among extracted "
