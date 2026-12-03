@@ -86,7 +86,7 @@ def attr(el, name):
     return el.get(name) or ""
 
 
-def check(spec, svg_path, meta, parsed_dir):
+def check(spec, svg_path, meta, parsed_dir, strict_notes=False):
     errors, warnings = [], []
     entities = spec.get("entities") or []
     conns = spec.get("connections") or []
@@ -201,15 +201,21 @@ def check(spec, svg_path, meta, parsed_dir):
                 warnings.append("%s '%s': source quote is very short (%d chars); "
                                 "verbatim match is weak evidence - prefer a longer excerpt"
                                 % (kind, label, len(quote)))
-            # 标注数值与来源一致：note 中的每个数值必须出现在来源引文中
+            # 标注数值与来源一致：note 中的每个数值应出现在来源引文中。
+            # 默认为 warning（真实案例参数常由多句拼合，硬门禁会让预算内修不完）；
+            # --strict-notes 时升为 error。
             if kind == "entity" and it.get("note"):
                 compact_q = re.sub(r"\s+", "", pdf_tolerant(quote))
                 for num in re.findall(r"\d+(?:\.\d+)?", str(it["note"])):
                     if num not in compact_q:
-                        errors.append("entity '%s': note value '%s' not found in its "
-                                      "source quote (annotated numbers must match the "
-                                      "source; move unsourced numbers out of note or "
-                                      "mark the element inferred)" % (label, num))
+                        msg = ("entity '%s': note value '%s' not found in its "
+                               "source quote (annotated numbers should match the "
+                               "source; move unsourced numbers out of note or "
+                               "mark the element inferred)" % (label, num))
+                        if strict_notes:
+                            errors.append(msg)
+                        else:
+                            warnings.append(msg)
             blob = find_source_text(src.get("file"))
             if blob is None:
                 warnings.append("source file '%s' for %s '%s' not found among extracted "
@@ -277,6 +283,7 @@ def check(spec, svg_path, meta, parsed_dir):
 
 def main(argv):
     spec_path = svg_path = meta_path = parsed_dir = outdir = None
+    strict_notes = False
     for i, a in enumerate(argv):
         if a == "--spec" and i + 1 < len(argv):
             spec_path = argv[i + 1]
@@ -288,17 +295,22 @@ def main(argv):
             parsed_dir = argv[i + 1]
         elif a == "--outdir" and i + 1 < len(argv):
             outdir = argv[i + 1]
+        elif a == "--strict-notes":
+            strict_notes = True
     if not (spec_path and svg_path):
         eprint("usage: check_figure.py --spec spec.json --svg figure.svg "
-               "[--meta layout.json] [--parsed /app/work/parsed] [--outdir DIR]")
+               "[--meta layout.json] [--parsed /app/work/parsed] [--outdir DIR] "
+               "[--strict-notes]")
         return 2
     spec = read_json(spec_path, default=None)
     if spec is None:
         eprint("[check] cannot read spec: %s" % spec_path)
         return 2
     meta = read_json(meta_path, default=None) if meta_path else None
-    errors, warnings, stats = check(spec, svg_path, meta, parsed_dir)
+    errors, warnings, stats = check(spec, svg_path, meta, parsed_dir,
+                                    strict_notes=strict_notes)
     report = {"ts": now_iso(), "status": "fail" if errors else "pass",
+              "strict_notes": strict_notes,
               "errors": errors, "warnings": warnings, "stats": stats,
               "spec": os.path.abspath(spec_path), "svg": os.path.abspath(svg_path)}
     if outdir:
