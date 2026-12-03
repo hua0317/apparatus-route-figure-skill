@@ -197,24 +197,65 @@ def render(spec, font="Noto Sans CJK SC"):
     col_w = {}
     for r, members in cols.items():
         col_w[r] = max(geo[e["id"]]["w"] for e in members)
-    col_x = {}
-    x = MARGIN
-    for r in range(max_rank + 1):
-        col_x[r] = x
-        x += col_w.get(r, 120) + COL_GAP
 
+    # ---- band (row) assignment: fold chains wider than max_row_w into
+    # multiple rows; cross-band flows become numbered continuation
+    # connectors instead of one unreadably wide strip
+    max_row_w = spec.get("max_row_width") or 2200
+    wrap_enabled = spec.get("wrap", True) is not False
+    full_w = (sum(col_w.get(r, 120) for r in range(max_rank + 1))
+              + COL_GAP * max_rank + 2 * MARGIN)
+    bands = []
+    if wrap_enabled and full_w > max_row_w:
+        cur, cur_w = [], MARGIN
+        for r in range(max_rank + 1):
+            w = col_w.get(r, 120) + COL_GAP
+            if cur and cur_w + w > max_row_w - MARGIN:
+                bands.append(cur)
+                cur, cur_w = [], MARGIN
+            cur.append(r)
+            cur_w += w
+        if cur:
+            bands.append(cur)
+    else:
+        bands = [list(range(max_rank + 1))]
+    band_of_rank = {}
+    for bi, band in enumerate(bands):
+        for r in band:
+            band_of_rank[r] = bi
+    if len(bands) > 1:
+        warnings.append("chain folded into %d rows (width %dpx > %dpx); "
+                        "cross-row flows use numbered continuation connectors"
+                        % (len(bands), full_w, max_row_w))
+
+    BAND_GAP = 70
+    CONNECT_GUTTER = 56 if len(bands) > 1 else 0  # room for continuation connectors
     y0 = MARGIN + TITLE_H + (PHASE_H if phases else 0)
+    band_y0, band_h, col_x = {}, {}, {}
+    ycur = y0
+    for bi, band in enumerate(bands):
+        band_y0[bi] = ycur
+        x = MARGIN + CONNECT_GUTTER
+        hmax = 0
+        for r in band:
+            col_x[r] = x
+            x += col_w.get(r, 120) + COL_GAP
+            if r in cols:
+                total_h = (sum(geo[e["id"]]["h"] for e in cols[r])
+                           + ROW_GAP * (len(cols[r]) - 1))
+                hmax = max(hmax, total_h)
+        band_h[bi] = hmax
+        geo["__band_%d_w" % bi] = x - COL_GAP
+        ycur += hmax + BAND_GAP
     for r, members in cols.items():
-        total_h = sum(geo[e["id"]]["h"] for e in members) + ROW_GAP * (len(members) - 1)
-        y = y0
+        y = band_y0[band_of_rank[r]]
         for e in members:
             g = geo[e["id"]]
             g["x"] = col_x[r] + (col_w[r] - g["w"]) / 2.0
             g["y"] = y
             y += g["h"] + ROW_GAP
-        geo["__col_%d_h" % r] = total_h
 
-    body_h = max([geo.get("__col_%d_h" % r, 0) for r in cols] or [0])
+    body_h = (band_y0[len(bands) - 1] + band_h[len(bands) - 1]) - y0
     used_flows = []
     for c in conns:
         f = c.get("flow", "material")
@@ -230,7 +271,8 @@ def render(spec, font="Noto Sans CJK SC"):
     if legend_items:
         legend_h = 24 * len(legend_items) + 46
 
-    width = int(x - COL_GAP + MARGIN)
+    width = int(max(geo.get("__band_%d_w" % bi, 0) for bi in range(len(bands)))
+                + MARGIN + CONNECT_GUTTER)
     height = int(y0 + body_h + legend_h + MARGIN)
     if width > MAX_CANVAS or height > MAX_CANVAS:
         warnings.append("canvas %dx%d exceeds %dpx; consider more lanes/folding" % (width, height, MAX_CANVAS))
@@ -281,16 +323,17 @@ def render(spec, font="Noto Sans CJK SC"):
             if r not in cols:
                 continue
             name = ph_by_stage.get(r, ph_by_stage.get(str(r), ""))
+            py0 = band_y0[band_of_rank[r]]
             parts.append('<g id="phase-%d"><rect x="%.1f" y="%d" width="%.1f" height="%d" rx="4" '
                          'fill="#F7F7F7" stroke="#BBBBBB"/>'
                          '<text class="phase-label" x="%.1f" y="%d">%s</text></g>'
-                         % (r, col_x[r] - 8, y0 - PHASE_H + 4, col_w[r] + 16, PHASE_H - 8,
-                            col_x[r] + 4, y0 - PHASE_H + 24, esc(name)))
+                         % (r, col_x[r] - 8, py0 - PHASE_H + 4, col_w[r] + 16, PHASE_H - 8,
+                            col_x[r] + 4, py0 - PHASE_H + 24, esc(name)))
         parts.append('</g>')
 
     # edges
     parts.append('<g id="layer-edges">')
-    for c in conns:
+    for ci, c in enumerate(conns):
         f = c.get("flow", "material")
         stroke, dash, ew = FLOW_STYLE.get(f, ("#333333", None, 2.0))
         a, b = c["from"], c["to"]
@@ -298,37 +341,69 @@ def render(spec, font="Noto Sans CJK SC"):
         ra, rb = ranks[a], ranks[b]
         acx, acy = ga["x"] + ga["w"] / 2, ga["y"] + ga["h"] / 2
         bcx, bcy = gb["x"] + gb["w"] / 2, gb["y"] + gb["h"] / 2
+        ba, bb = band_of_rank.get(ra, 0), band_of_rank.get(rb, 0)
+        dash_attr = ' stroke-dasharray="%s"' % dash if dash else ""
+        src = c.get("source") or {}
+        cid = c.get("id", "%s-%s" % (a, b))
+        cross_band = (ba != bb) and (a != b)
         if a == b:
             pts = [(ga["x"] + ga["w"], acy - 10), (ga["x"] + ga["w"] + 26, acy - 10),
                    (ga["x"] + ga["w"] + 26, acy + 10), (ga["x"] + ga["w"], acy + 10)]
-        elif rb > ra:
+        elif rb > ra and ba == bb:
             mx = (ga["x"] + ga["w"] + gb["x"]) / 2
             pts = [(ga["x"] + ga["w"], acy), (mx, acy), (mx, bcy), (gb["x"], bcy)]
         elif rb == ra:
             rx = max(ga["x"] + ga["w"], gb["x"] + gb["w"]) + 28
             pts = [(ga["x"] + ga["w"], acy), (rx, acy), (rx, bcy), (gb["x"] + gb["w"], bcy)]
-        else:  # backward / recycle: route above the node row
+        elif rb < ra and ba == bb:  # backward / recycle within one row
             top = min(ga["y"], gb["y"]) - 22
             pts = [(acx, ga["y"]), (acx, top), (bcx, top), (bcx, gb["y"])]
-        d = "M" + " L".join("%.1f,%.1f" % p for p in pts)
-        dash_attr = ' stroke-dasharray="%s"' % dash if dash else ""
-        src = c.get("source") or {}
-        parts.append('<g id="edge-%s" data-from="%s" data-to="%s" data-flow="%s" '
-                     'data-source-file="%s" data-locator="%s">'
-                     '<desc>%s</desc>'
-                     '<path d="%s" fill="none" stroke="%s" stroke-width="%.1f"%s '
-                     'marker-end="url(#arrow-%s)"/></g>'
-                     % (esc(c.get("id", "%s-%s" % (a, b))), esc(a), esc(b), esc(f),
+        else:
+            pts = None  # cross-band: continuation connectors below
+
+        edge_head = ('<g id="edge-%s" data-from="%s" data-to="%s" data-flow="%s" '
+                     'data-source-file="%s" data-locator="%s"><desc>%s</desc>'
+                     % (esc(cid), esc(a), esc(b), esc(f),
                         esc(src.get("file", "")), esc(src.get("locator", src.get("page", ""))),
-                        esc(src.get("quote", "")),
-                        d, stroke, ew, dash_attr, f))
+                        esc(src.get("quote", ""))))
+        if pts is not None:
+            d = "M" + " L".join("%.1f,%.1f" % p for p in pts)
+            parts.append(edge_head +
+                         '<path d="%s" fill="none" stroke="%s" stroke-width="%.1f"%s '
+                         'marker-end="url(#arrow-%s)"/></g>'
+                         % (d, stroke, ew, dash_attr, f))
+        else:
+            # numbered continuation connector: stub out of the source,
+            # stub into the target (arrow on the target stub only)
+            n = str(ci + 1)
+            sx = ga["x"] + ga["w"]
+            tx = gb["x"]
+            parts.append(edge_head +
+                         '<path id="edge-%s-a" d="M%.1f,%.1f L%.1f,%.1f" fill="none" '
+                         'stroke="%s" stroke-width="%.1f"%s/>'
+                         '<circle cx="%.1f" cy="%.1f" r="10" fill="#FFFFFF" stroke="%s" '
+                         'stroke-width="1.5"/>'
+                         '<text class="edge-label" x="%.1f" y="%.1f" text-anchor="middle">%s</text>'
+                         '<path id="edge-%s-b" d="M%.1f,%.1f L%.1f,%.1f" fill="none" '
+                         'stroke="%s" stroke-width="%.1f"%s marker-end="url(#arrow-%s)"/>'
+                         '<circle cx="%.1f" cy="%.1f" r="10" fill="#FFFFFF" stroke="%s" '
+                         'stroke-width="1.5"/>'
+                         '<text class="edge-label" x="%.1f" y="%.1f" text-anchor="middle">%s</text></g>'
+                         % (esc(cid), sx, acy, sx + 26, acy, stroke, ew, dash_attr,
+                            sx + 40, acy, stroke, sx + 40, acy + 4, esc(n),
+                            esc(cid), tx - 26, bcy, tx, bcy, stroke, ew, dash_attr, f,
+                            tx - 40, bcy, stroke, tx - 40, bcy + 4, esc(n)))
+            warnings.append("connection %s crosses row boundary; rendered as "
+                            "continuation connector #%s" % (cid, n))
         if c.get("label"):
-            mid = pts[len(pts) // 2 - 1] if len(pts) % 2 == 0 else pts[len(pts) // 2]
-            lx = (pts[-2][0] + pts[-1][0]) / 2 if rb > ra else (pts[1][0] + pts[2][0]) / 2
-            ly = (pts[-2][1] + pts[-1][1]) / 2 - 6 if rb > ra else (pts[1][1] + pts[2][1]) / 2 - 6
+            if pts is not None:
+                lx = (pts[-2][0] + pts[-1][0]) / 2 if rb > ra else (pts[1][0] + pts[2][0]) / 2
+                ly = (pts[-2][1] + pts[-1][1]) / 2 - 6 if rb > ra else (pts[1][1] + pts[2][1]) / 2 - 6
+            else:
+                lx, ly = ga["x"] + ga["w"] + 70, acy - 8
             parts.append('<g id="edge-label-%s" class="edge-label-layer">'
                          '<text class="edge-label" x="%.1f" y="%.1f" text-anchor="middle">%s</text></g>'
-                         % (esc(c.get("id", "%s-%s" % (a, b))), lx, ly, esc(c["label"])))
+                         % (esc(cid), lx, ly, esc(c["label"])))
     parts.append('</g>')
 
     # nodes
@@ -421,6 +496,7 @@ def render(spec, font="Noto Sans CJK SC"):
         "title": title,
         "figure_type": spec.get("figure_type", "unknown"),
         "canvas": {"width": width, "height": height},
+        "bands": len(bands),
         "font": font,
         "entities": {e["id"]: {"x": round(geo[e["id"]]["x"], 1), "y": round(geo[e["id"]]["y"], 1),
                                "w": round(geo[e["id"]]["w"], 1), "h": round(geo[e["id"]]["h"], 1),
