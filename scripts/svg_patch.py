@@ -141,9 +141,36 @@ def apply_patch(svg_in, patch, allow_partial=False):
     return out, report
 
 
+def inspect_svg(svg_in):
+    """Print an inventory of id-addressable elements so the agent can write
+    patch ops without guessing ids."""
+    root = ET.parse(svg_in).getroot()
+    rows = []
+    for el in root.iter():
+        el_id = el.get("id")
+        if not el_id:
+            continue
+        tag = el.tag.replace("{%s}" % SVG_NS, "")
+        txt = ""
+        if tag == "text":
+            txt = "".join(el.itertext()).strip()
+        else:
+            for child in el.iter():
+                if child.tag.replace("{%s}" % SVG_NS, "") == "text":
+                    txt = "".join(child.itertext()).strip()
+                    break
+        rows.append({"id": el_id, "tag": tag, "text": txt[:60],
+                     "class": el.get("class", "")})
+    for r in rows:
+        eprint("%-28s %-8s %-14s %s" % (r["id"], r["tag"], r["class"], r["text"]))
+    eprint("[inspect] %d id-addressable elements" % len(rows))
+    return 0
+
+
 def main(argv):
     svg_in = patch_path = svg_out = report_path = None
     allow_partial = False
+    inspect_only = False
     for i, a in enumerate(argv):
         if a == "--in" and i + 1 < len(argv):
             svg_in = argv[i + 1]
@@ -155,6 +182,13 @@ def main(argv):
             report_path = argv[i + 1]
         elif a == "--partial":
             allow_partial = True
+        elif a == "--inspect":
+            inspect_only = True
+    if inspect_only:
+        if not svg_in:
+            eprint("usage: svg_patch.py --inspect --in source.svg")
+            return 2
+        return inspect_svg(svg_in)
     if not (svg_in and patch_path and svg_out):
         eprint("usage: svg_patch.py --in source.svg --patch patch.json "
                "--out edited.svg [--report report.json] [--partial]")
