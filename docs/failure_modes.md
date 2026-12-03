@@ -12,7 +12,7 @@
 | 3 | 材料流向箭头反向 | 连接方向以 spec 的 from/to 为准，渲染器按层级布局+箭头标记生成 | check_figure 比对 SVG data-from/data-to 与 spec，反接判 error；无箭头头判 error |
 | 4 | 步骤编号与正文顺序错位 | steps[] 单独建模，编号徽章由渲染器自动钉在实体上 | 编号不连续告警；徽章缺失或指向未知实体判 error |
 | 5 | 图例颜色与图形不一致 | 图例由渲染器从**实际使用**的线型/图形自动生成 | check_figure 双向核对：用了的必须进图例，图例里不许有没用的 |
-| 6 | 只有栅格截图、无可编辑源文件、字体未嵌入中文变方框 | 交付分层纯文本 SVG 为源文件；导出 300 dpi PNG 与矢量 PDF 并校验像素尺寸、PDF 头与页数；字体须先探测确认 | check_figure 检出内嵌 `<image>` 与重复 id 判 error；export_report 记录 dpi_shortfall；流程要求肉眼复核 PNG |
+| 6 | 只有栅格截图、无可编辑源文件、字体未嵌入中文变方框 | 交付分层纯文本 SVG 为源文件；导出 300 dpi PNG 与矢量 PDF 并校验像素尺寸、PDF 头与页数；字体须先探测确认；rsvg/inkscape/cairosvg 全无时 matplotlib 重绘兜底 | check_figure 检出内嵌 `<image>` 与重复 id 判 error；export_report 记录 dpi_shortfall 与真实后端；流程要求肉眼复核 PNG |
 
 ## 方法要点（相对"让模型直接画 SVG"的改进）
 
