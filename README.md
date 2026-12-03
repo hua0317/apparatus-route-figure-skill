@@ -56,6 +56,8 @@
 ## 维护
 
 - 公开仓库：<https://github.com/hua0317/apparatus-route-figure-skill>
+- 版本 1.2（2026-12）：长链自动折行布局（超宽流程图折成多行，跨行连接用编号续接
+  圆符，`max_row_width` 可调、`wrap:false` 可关），避免超宽长条图。
 - 版本 1.1（2026-12）：新增 matplotlib 导出兜底（mpl_export.py）、PDF 连字符/连字
   容错匹配、引文取材指引强化；selfcheck 扩展至 11 项。
 - 版本 1.0（2026-12）：首个提交版本。复验脚本行为：`python scripts/selfcheck.py`
