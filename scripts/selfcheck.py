@@ -175,6 +175,26 @@ def main():
                                              "--parsed", os.path.join(tmp, "ovl", "parsed")])
         expect("node overlap caught", rc == 1 and "overlap" in err, err)
 
+        # 6a. hyphenated PDF extraction: quote copied pre-hyphenation still
+        #     matches (downgraded to warning, not error)
+        s = copy.deepcopy(BASE_SPEC)
+        parsed_h = os.path.join(tmp, "hyph", "parsed")
+        os.makedirs(os.path.join(parsed_h, "texts"), exist_ok=True)
+        hyph_text = SOURCE_TEXT.replace("管式反应器", "管式反- 应器")
+        with open(os.path.join(parsed_h, "texts", "methods.txt.txt"), "w", encoding="utf-8") as fh:
+            fh.write(hyph_text)
+        s["entities"][2]["source"]["quote"] = "管式反应器"
+        spec_h = os.path.join(tmp, "hyph", "spec.json")
+        with open(spec_h, "w", encoding="utf-8") as fh:
+            json.dump(s, fh, ensure_ascii=False)
+        svg_h = os.path.join(tmp, "hyph", "figure.svg")
+        meta_h = os.path.join(tmp, "hyph", "layout.json")
+        run_py("svg_render.py", ["--spec", spec_h, "--out", svg_h, "--meta", meta_h])
+        rc, err = run_py("check_figure.py", ["--spec", spec_h, "--svg", svg_h,
+                                             "--meta", meta_h, "--parsed", parsed_h])
+        expect("hyphenation-tolerant match warns only",
+               rc == 0 and "hyphenation" in err, err)
+
         # 6b. technical-route mode with phase bands renders and passes
         s = copy.deepcopy(BASE_SPEC)
         s["figure_type"] = "technical_route"
