@@ -2,6 +2,8 @@
   "_comment": "figure_spec 中间表示（IR）最小示例——示意用途，非任何正式案例的内容。每个实体/连接/步骤的 source.quote 必须逐字取自当次案例材料；无依据元素用 {\"origin\": \"inferred\"} 标记。",
   "figure_type": "apparatus | process_flow | material_flow | technical_route",
   "title": "图题（取自任务或材料）",
+  "max_row_width": 2200,
+  "_comment_wrap": "可选：链宽超过 max_row_width 自动折行，跨行连接用编号续接圆符；wrap:false 关闭折行。",
   "entities": [
     {
       "id": "E1",
