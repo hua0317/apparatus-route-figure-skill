@@ -70,7 +70,7 @@ def run_py(script, args):
     return p.returncode, p.stderr
 
 
-def pipeline(tmp, spec):
+def pipeline(tmp, spec, extra_check_args=None):
     parsed = os.path.join(tmp, "parsed")
     os.makedirs(os.path.join(parsed, "texts"), exist_ok=True)
     with open(os.path.join(parsed, "texts", "methods.txt.txt"), "w", encoding="utf-8") as fh:
@@ -84,7 +84,8 @@ def pipeline(tmp, spec):
     if rc != 0:
         return None, None, "render failed: %s" % err
     rc, err = run_py("check_figure.py", ["--spec", spec_path, "--svg", svg_path,
-                                         "--meta", meta_path, "--parsed", parsed])
+                                         "--meta", meta_path, "--parsed", parsed]
+                     + list(extra_check_args or []))
     return rc, err, None
 
 
@@ -175,11 +176,15 @@ def main():
                                              "--parsed", os.path.join(tmp, "ovl", "parsed")])
         expect("node overlap caught", rc == 1 and "overlap" in err, err)
 
-        # 2b. note value not backed by source quote -> error
+        # 2b. note value not backed by source quote: warning by default,
+        #     error under --strict-notes
         s = copy.deepcopy(BASE_SPEC)
         s["entities"][2]["note"] = "500 ℃"  # source says 350
         rc, err, fatal = pipeline(os.path.join(tmp, "badnote"), s)
-        expect("unsourced note value caught",
+        expect("unsourced note value warns by default",
+               rc == 0 and "note value" in err, err or fatal)
+        rc, err, fatal = pipeline(os.path.join(tmp, "badnote2"), s, ["--strict-notes"])
+        expect("unsourced note value errors in strict mode",
                rc == 1 and "note value" in err, err or fatal)
 
         # 6a. hyphenated PDF extraction: quote copied pre-hyphenation still
