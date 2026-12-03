@@ -71,8 +71,9 @@ python $SK/scripts/inspect_case.py --case /input/case.json --input /input \
 
 - `entities[]`：每个节点 `{id, label, kind, note?, stage?, lane?, source}`。
   - `label` 用材料中的原始名称，不要自造部件；`note` 放材料给定的参数（温度、压力、
-    流量、规格），没有就不写；**note 中的每个数值必须出现在该实体的 quote 中**
-    （check_figure 硬性核对，对不上判 error）。
+    流量、规格），没有就不写；note 中的数值应能在该实体的 quote 中找到
+    （check_figure 默认记 warning 并写入 uncertainties，加 `--strict-notes` 才判 error；
+    参数由多句拼合时，把 quote 取为覆盖该数值的那一句）。
   - `kind` ∈ equipment|material|product|waste|control|decision|milestone|step|method|
     start|end（start/end 为胶囊形起止符，用于流程起点与终止条件）。
   - `source` = `{"file": "<材料文件名>", "locator": "<页码/句/段>", "quote": "<逐字片段>"}`；
