@@ -55,5 +55,8 @@
 
 ## 维护
 
-版本 1.0（2026-12）。复验脚本行为：`python scripts/selfcheck.py`（正例 + 六类负例 +
-保源编辑，应全部 PASS）。
+- 公开仓库：<https://github.com/hua0317/apparatus-route-figure-skill>
+- 版本 1.1（2026-12）：新增 matplotlib 导出兜底（mpl_export.py）、PDF 连字符/连字
+  容错匹配、引文取材指引强化；selfcheck 扩展至 11 项。
+- 版本 1.0（2026-12）：首个提交版本。复验脚本行为：`python scripts/selfcheck.py`
+  （正例 + 负例 + 保源编辑 + 导出兜底，应全部 PASS）。
