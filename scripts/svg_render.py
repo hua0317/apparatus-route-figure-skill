@@ -54,6 +54,9 @@ KIND_STYLE = {
     "decision":    ("diamond", "#FFF4D6", "#9A8A00"),
     "milestone":   ("rect",    "#F0E8FB", "#6A3DB5"),
     "stage":       ("rect",    "#F0E8FB", "#6A3DB5"),
+    "start":       ("pill",    "#E7F6E7", "#2E8B2E"),
+    "end":         ("pill",    "#FDECEA", "#C0392B"),
+    "terminator":  ("pill",    "#FDECEA", "#C0392B"),
 }
 KIND_LABEL_ZH = {
     "equipment": "设备/单元", "unit": "设备/单元", "apparatus": "设备/单元",
@@ -62,6 +65,7 @@ KIND_LABEL_ZH = {
     "product": "产物(出)", "output": "产物(出)", "waste": "废料出口",
     "control": "控制/测量", "measurement": "控制/测量", "decision": "判断",
     "milestone": "里程碑", "stage": "阶段",
+    "start": "开始/起点", "end": "结束/终止", "terminator": "结束/终止",
 }
 FLOW_STYLE = {
     # flow:          (stroke,    dasharray, width)
@@ -421,6 +425,10 @@ def render(spec, font="Noto Sans CJK SC"):
         if shape == "rrect":
             parts.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="9" ry="9" '
                          'fill="%s" stroke="%s" stroke-width="1.8"/>' % (g["x"], g["y"], g["w"], g["h"], fill, stroke))
+        elif shape == "pill":
+            parts.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="%.1f" ry="%.1f" '
+                         'fill="%s" stroke="%s" stroke-width="1.8"/>' % (g["x"], g["y"], g["w"], g["h"],
+                                                                        g["h"] / 2.0, g["h"] / 2.0, fill, stroke))
         elif shape == "rect":
             parts.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" '
                          'fill="%s" stroke="%s" stroke-width="1.8"/>' % (g["x"], g["y"], g["w"], g["h"], fill, stroke))
