@@ -7,7 +7,7 @@
 
 | # | 失败模式（题面点名） | 本 Skill 的对策 | 强制方式 |
 |-|-|-|-|
-| 1 | 部件名称与输入材料对不上 | IR 要求每个实体 `label` 取自材料，`source.quote` 逐字引文 | check_figure 对 quote 做材料文本包含匹配，不命中判 error |
+| 1 | 部件名称与输入材料对不上 | IR 要求每个实体 `label` 取自材料，`source.quote` 逐字引文 | check_figure 对 quote 做材料文本包含匹配，不命中判 error；note 中的标注数值也必须命中引文 |
 | 2 | 管路/连接被凭空补齐 | 只画 spec 中声明的连接；无依据元素必须显式 `"origin":"inferred"` | inferred 元素被计数并告警，进 uncertainties |
 | 3 | 材料流向箭头反向 | 连接方向以 spec 的 from/to 为准，渲染器按层级布局+箭头标记生成 | check_figure 比对 SVG data-from/data-to 与 spec，反接判 error；无箭头头判 error |
 | 4 | 步骤编号与正文顺序错位 | steps[] 单独建模，编号徽章由渲染器自动钉在实体上 | 编号不连续告警；徽章缺失或指向未知实体判 error |
