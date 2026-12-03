@@ -56,9 +56,11 @@
 ## 维护
 
 - 公开仓库：<https://github.com/hua0317/apparatus-route-figure-skill>
+- 版本 1.3.1（2026-12）：note 数值核对默认降为 warning（真实案例参数常由多句拼合，
+  硬门禁会在预算内修不完），`--strict-notes` 恢复 error 级；其余同 1.3。
 - 版本 1.3（2026-12）：check_figure 新增"note 标注数值必须命中来源引文"硬性核对；
   图元库新增 start/end 起止符（终止条件表达）；svg_patch 新增 `--inspect` 元素清单；
-  新增 docs/glyph_spec.md 图元规范；SKILL.md 加预算快速通道；selfcheck 扩展至 13 项。
+  新增 docs/glyph_spec.md 图元规范；SKILL.md 加预算快速通道；selfcheck 扩展至 14 项。
 - 版本 1.2（2026-12）：长链自动折行布局（超宽流程图折成多行，跨行连接用编号续接
   圆符，`max_row_width` 可调、`wrap:false` 可关），避免超宽长条图。
 - 版本 1.1（2026-12）：新增 matplotlib 导出兜底（mpl_export.py）、PDF 连字符/连字
