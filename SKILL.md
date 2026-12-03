@@ -98,6 +98,8 @@ python $SK/scripts/svg_render.py --spec /app/work/figure_spec.json \
 渲染失败（重复 id、连接指向未知实体）时修 spec 重跑。产物 SVG：分层
 （layer-phases/edges/nodes/labels/legend）、纯 `<text>` 文本、每个元素带
 `data-source-file`/`data-locator` 属性与 `<desc>` 来源引文，可直接编辑。
+链路过宽（默认 >2200px，可用 spec 的 `max_row_width` 调整或 `"wrap": false` 关闭）
+会自动折成多行，跨行连接用编号续接圆符表示，不会出现超宽长条图。
 
 ### 4. 机器核对（硬性门禁）
 
@@ -179,8 +181,8 @@ spec 有差异，先定位差异来源（阅读取舍变化），把判断固定
 - **字体缺失/导出后方框**：换已确认字体重新渲染导出；仍失败则保留 SVG 源文件为主交付，
   在 `uncertainties` 声明导出降级。
 - **导出后端全部不可用**：交付 SVG + check_report，result.status=partial 并说明。
-- **画布溢出**：renderer 报告 canvas 超过 4000px 或 check 报告节点越界/重叠时，给实体
-  显式指定 `stage`/`lane` 折叠列数、缩短 label（参数移入 note）、或拆分为主图+局部图，
+- **画布溢出**：宽度超限默认已自动折行（续接圆符）；check 报告节点越界/重叠时，给实体
+  显式指定 `stage`/`lane` 调整分列分行、缩短 label（参数移入 note）、或拆分为主图+局部图，
   并在 notes 说明拆分理由；不要缩小字号到不可读来硬塞。
 - **预算紧张**：优先级 (1) inspect_case + stub，(2) figure_spec + SVG，(3) check 通过，
   (4) 导出，(5) build_result 与清单。
