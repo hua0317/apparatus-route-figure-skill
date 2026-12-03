@@ -69,9 +69,12 @@ python $SK/scripts/inspect_case.py --case /input/case.json --input /input \
     流量、规格），没有就不写。
   - `kind` ∈ equipment|material|product|waste|control|decision|milestone|step|method。
   - `source` = `{"file": "<材料文件名>", "locator": "<页码/句/段>", "quote": "<逐字片段>"}`；
-    quote 必须**逐字**来自材料文本（核对脚本会做空白归一化的包含匹配）。材料无依据、
-    但图面必需的元素，写 `"source": {"origin": "inferred"}`——会被计数并列入警告，
-    请尽量少用并准备好在 notes 中解释。
+    quote 必须**从 `parsed/texts/` 的提取文本中复制**（不要对照 PDF 页面凭视觉转写——
+    换行连字符、连字、全半角差异会导致逐字匹配失败），长度建议 ≥8 字符、尽量不跨
+    排版断行。核对脚本做空白归一化匹配，并对 PDF 连字符/连字做一次容错归一（命中
+    降级匹配会出 warning）。材料无依据、但图面必需的元素，写
+    `"source": {"origin": "inferred"}`——会被计数并列入警告，请尽量少用并准备好在
+    notes 中解释。
 - `connections[]`：`{id, from, to, flow, label?, source}`。只画材料支持的连接；
   方向 = 物料/能量/信息的实际流向；`flow` ∈ material|liquid|gas|energy|information|
   recycle|waste。回流、循环用 `recycle`（脚本自动走顶部回路由线）。材料没说的连接
