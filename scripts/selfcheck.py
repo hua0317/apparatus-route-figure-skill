@@ -175,6 +175,13 @@ def main():
                                              "--parsed", os.path.join(tmp, "ovl", "parsed")])
         expect("node overlap caught", rc == 1 and "overlap" in err, err)
 
+        # 2b. note value not backed by source quote -> error
+        s = copy.deepcopy(BASE_SPEC)
+        s["entities"][2]["note"] = "500 ℃"  # source says 350
+        rc, err, fatal = pipeline(os.path.join(tmp, "badnote"), s)
+        expect("unsourced note value caught",
+               rc == 1 and "note value" in err, err or fatal)
+
         # 6a. hyphenated PDF extraction: quote copied pre-hyphenation still
         #     matches (downgraded to warning, not error)
         s = copy.deepcopy(BASE_SPEC)
@@ -184,6 +191,7 @@ def main():
         with open(os.path.join(parsed_h, "texts", "methods.txt.txt"), "w", encoding="utf-8") as fh:
             fh.write(hyph_text)
         s["entities"][2]["source"]["quote"] = "管式反应器"
+        s["entities"][2].pop("note", None)  # note must stay backed by the quote
         spec_h = os.path.join(tmp, "hyph", "spec.json")
         with open(spec_h, "w", encoding="utf-8") as fh:
             json.dump(s, fh, ensure_ascii=False)
@@ -194,6 +202,19 @@ def main():
                                              "--meta", meta_h, "--parsed", parsed_h])
         expect("hyphenation-tolerant match warns only",
                rc == 0 and "hyphenation" in err, err)
+
+        # 3b. terminator kinds render and pass
+        s = copy.deepcopy(BASE_SPEC)
+        s["entities"].insert(0, {"id": "E0", "label": "开始", "kind": "start",
+                                 "source": {"file": "methods.txt", "quote": "实验装置由进料罐"}})
+        s["entities"].append({"id": "E9", "label": "结束", "kind": "end",
+                              "source": {"file": "methods.txt", "quote": "尾气排空"}})
+        s["connections"].insert(0, {"id": "C0", "from": "E0", "to": "E1", "flow": "material",
+                                    "source": {"file": "methods.txt", "quote": "实验装置由进料罐"}})
+        s["connections"].append({"id": "C9", "from": "E6", "to": "E9", "flow": "waste",
+                                 "source": {"file": "methods.txt", "quote": "尾气排空"}})
+        rc, err, fatal = pipeline(os.path.join(tmp, "term"), s)
+        expect("terminator kinds pass", rc == 0, err or fatal)
 
         # 6b. technical-route mode with phase bands renders and passes
         s = copy.deepcopy(BASE_SPEC)
