@@ -40,6 +40,11 @@ description: >-
 
 ## 标准流程
 
+**快速通道（预算紧张时的最小路径）**：① inspect_case ② 写 figure_spec.json
+③ svg_render ④ check_figure（必须 pass）⑤ export_figure ⑥ build_result。
+六条命令缺一不可，其余为增强。命令中的 `$SK` 在评测环境替换为
+`/skills/weekly-skill`。
+
 ### 0. 读题
 
 读 `/input/task.md` 与 `/input/case.json`，记录：`case_id`、`output_contract` 字段、
@@ -66,8 +71,10 @@ python $SK/scripts/inspect_case.py --case /input/case.json --input /input \
 
 - `entities[]`：每个节点 `{id, label, kind, note?, stage?, lane?, source}`。
   - `label` 用材料中的原始名称，不要自造部件；`note` 放材料给定的参数（温度、压力、
-    流量、规格），没有就不写。
-  - `kind` ∈ equipment|material|product|waste|control|decision|milestone|step|method。
+    流量、规格），没有就不写；**note 中的每个数值必须出现在该实体的 quote 中**
+    （check_figure 硬性核对，对不上判 error）。
+  - `kind` ∈ equipment|material|product|waste|control|decision|milestone|step|method|
+    start|end（start/end 为胶囊形起止符，用于流程起点与终止条件）。
   - `source` = `{"file": "<材料文件名>", "locator": "<页码/句/段>", "quote": "<逐字片段>"}`；
     quote 必须**从 `parsed/texts/` 的提取文本中复制**（不要对照 PDF 页面凭视觉转写——
     换行连字符、连字、全半角差异会导致逐字匹配失败），长度建议 ≥8 字符、尽量不跨
@@ -134,7 +141,8 @@ python $SK/scripts/export_figure.py --svg /app/output/figure.svg \
 
 材料中带可编辑源文件（SVG）且任务是修改而非重绘时：
 
-1. 照常执行第 1 步解析；用自身能力阅读该 SVG 的结构与 id。
+1. 照常执行第 1 步解析；先运行 `python $SK/scripts/svg_patch.py --inspect --in <输入SVG>`
+   获取全部可寻址元素 id/标签/文本清单，不要盲猜 id。
 2. 写 patch 文件 `/app/work/patch.json`（schema 见 svg_patch.py 文档字符串：
    set-text / set-attr / remove / comment，每个 edit 带 reason 与 source）。
 3. 执行：
@@ -207,5 +215,6 @@ spec 有差异，先定位差异来源（阅读取舍变化），把判断固定
 - `templates/figure_spec.example.json`：IR schema 最小示例（示意，非正式案例）。
 - `templates/checklist.md`：交稿自查清单。
 - `examples/minimal_example.md`：最小调用示例（示意输出，非正式案例结果）。
+- `docs/glyph_spec.md`：图元规范（节点形状、连线线型、配色、布局约定）。
 - `docs/failure_modes.md`：基础 Agent 失败模式、对策与回归题集说明。
 - `README.md`：使用与方法说明（依赖、调用步骤、适用范围、限制）。
