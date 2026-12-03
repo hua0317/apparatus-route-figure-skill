@@ -35,6 +35,17 @@ from common import eprint, norm_ws, now_iso, read_json, write_json
 SVG_NS = "{http://www.w3.org/2000/svg}"
 
 
+LIGATURES = {"ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl", "­": ""}
+
+
+def pdf_tolerant(s):
+    """Normalise PDF-extraction artefacts the same way on both sides:
+    ligatures, soft hyphens, and end-of-line hyphenation ('experi- mental')."""
+    for k, v in LIGATURES.items():
+        s = s.replace(k, v)
+    return s.replace("- ", "")
+
+
 def collect_svg(svg_path, errors):
     try:
         tree = ET.parse(svg_path)
@@ -196,6 +207,13 @@ def check(spec, svg_path, meta, parsed_dir):
                                 "texts; quote not verifiable" % (src.get("file"), kind, label))
                 continue
             if quote not in blob:
+                if pdf_tolerant(quote) in pdf_tolerant(blob):
+                    sourced += 1
+                    warnings.append("%s '%s': quote matched only after hyphenation/"
+                                    "ligature normalisation (PDF extraction artefact); "
+                                    "acceptable but keep quotes short of line breaks"
+                                    % (kind, label))
+                    continue
                 errors.append("%s '%s': source quote NOT found verbatim in %s "
                               "(possible fabricated evidence)" % (kind, label, src.get("file")))
             else:
